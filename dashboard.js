@@ -1,13 +1,8 @@
-async function loadAccount() {
-  try {
-    const response = await fetch("/api/me");
-    if (!response.ok) { location.href = "/login"; return; }
-    const data = await response.json();
-    document.getElementById("user-name").textContent = data.user.name;
-  } catch { location.href = "/login"; }
-}
-document.getElementById("logout").addEventListener("click", async () => {
-  await fetch("/api/logout", { method: "POST" });
-  location.href = "/";
-});
-loadAccount();
+const $=id=>document.getElementById(id);let currentUser=null;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadStores(){const r=await fetch("/api/stores");if(!r.ok)return;const d=await r.json();$("store-count").textContent=d.stores.length;$("store-list").innerHTML=d.stores.map(s=>`<div class="store-item"><strong>${esc(s.name)}</strong><p class="muted">${esc(s.slug)}.bitstore · ${esc(s.status)}</p></div>`).join("")||"Você ainda não criou nenhuma loja.";}
+async function loadAccount(){try{const r=await fetch("/api/me");if(!r.ok){location.href="/login";return;}const d=await r.json();currentUser=d.user;$("user-name").textContent=d.user.name;if(d.user.role==="admin")$("admin-link").hidden=false;await loadStores();}catch{location.href="/login";}}
+$("store-name").addEventListener("input",()=>{if(!$("store-slug").dataset.edited){$("store-slug").value=$("store-name").value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);} $("slug-preview").textContent=$("store-slug").value||"sua-loja";});
+$("store-slug").addEventListener("input",()=>{$("store-slug").dataset.edited="1";$("store-slug").value=$("store-slug").value.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,30);$("slug-preview").textContent=$("store-slug").value||"sua-loja";});
+$("create-store").addEventListener("submit",async e=>{e.preventDefault();$("form-message").textContent="Criando...";const r=await fetch("/api/stores",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("store-name").value,slug:$("store-slug").value})});const d=await r.json();$("form-message").textContent=r.ok?d.message:(d.error||"Erro ao criar loja.");if(r.ok){$("create-store").reset();$("store-slug").dataset.edited="";$("slug-preview").textContent="sua-loja";await loadStores();}});
+$("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST"});location.href="/";});loadAccount();
